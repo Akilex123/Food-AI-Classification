@@ -1,0 +1,21 @@
+# Python virtuelno okruženje
+.venv/
+
+# Python privremeni fajlovi
+__pycache__/
+*.pyc
+
+# Dataset
+data/
+dataset/
+
+# Trenirani modeli
+models/
+*.h5
+*.keras
+
+# Jupyter Notebook privremeni fajlovi
+.ipynb_checkpoints/
+
+# Lokalna podesavanja
+.env
