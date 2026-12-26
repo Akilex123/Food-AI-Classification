@@ -1,6 +1,9 @@
 from pathlib import Path
 import tensorflow as tf
 from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
+from PIL import Image
+import numpy as np
+
 
 DATA_DIR = Path("data")
 
@@ -45,3 +48,45 @@ def create_augmentation():
     ])
 
     return augmentation
+
+def prepare_dataset(split):
+    is_training = split == "training"
+
+    dataset = load_dataset(
+        split,
+        shuffle=is_training
+    )
+
+    if is_training:
+        augmentation = create_augmentation()
+
+        dataset = dataset.map(
+            lambda images, labels: (
+                augmentation(images, training=True),
+                labels
+            ),
+            num_parallel_calls=tf.data.AUTOTUNE
+        )
+
+    dataset = preprocess_dataset(dataset)
+
+    dataset = dataset.prefetch(tf.data.AUTOTUNE)
+
+    return dataset
+
+
+def preprocess_single_image(image):
+    if not isinstance(image, Image.Image):
+        image = Image.open(image)
+
+    image = image.convert("RGB")
+    image = image.resize(IMAGE_SIZE)
+
+    image_array = np.array(image, dtype=np.float32)
+    image_array = np.expand_dims(image_array, axis=0)
+
+    image_array = tf.keras.applications.mobilenet_v2.preprocess_input(
+        image_array
+    )
+
+    return image_array
