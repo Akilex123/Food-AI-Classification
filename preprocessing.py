@@ -1,5 +1,6 @@
 from pathlib import Path
 import tensorflow as tf
+from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
 
 DATA_DIR = Path("data")
 
@@ -23,3 +24,24 @@ def load_dataset(split, shuffle=False):
     )
 
     return dataset
+
+def preprocess_dataset(dataset):
+    dataset = dataset.map(
+        lambda images, labels: (
+            preprocess_input(images),
+            labels
+        ),
+        num_parallel_calls=tf.data.AUTOTUNE
+    )
+
+    return dataset
+
+def create_augmentation():
+    augmentation = tf.keras.Sequential([
+        tf.keras.layers.RandomFlip("horizontal"),
+        tf.keras.layers.RandomRotation(0.1),
+        tf.keras.layers.RandomZoom(0.1),
+        tf.keras.layers.RandomContrast(0.1)
+    ])
+
+    return augmentation
