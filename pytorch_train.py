@@ -92,12 +92,77 @@ def validate_one_epoch(model, loader, criterion):
 
     return total_loss / total, correct / total
 
-if __name__ == "__main__":
+def train_model():
     set_seed()
+
+    train_loader = create_dataloader(
+        "training",
+        batch_size=BATCH_SIZE
+    )
+
+    validation_loader = create_dataloader(
+        "validation",
+        batch_size=BATCH_SIZE
+    )
 
     model, criterion, optimizer = create_training_components()
 
-    print("Device:", DEVICE)
-    print("Model:", type(model).__name__)
-    print("Loss:", type(criterion).__name__)
-    print("Optimizer:", type(optimizer).__name__)
+    Path("models").mkdir(exist_ok=True)
+
+    mlflow.set_experiment("Food11_PyTorch_Experiments")
+
+    best_val_loss = float("inf")
+
+    with mlflow.start_run(run_name="mobilenetv2_baseline"):
+        mlflow.log_params({
+            "architecture": "MobileNetV2",
+            "learning_rate": LEARNING_RATE,
+            "batch_size": BATCH_SIZE,
+            "epochs": EPOCHS,
+            "weight_decay": WEIGHT_DECAY,
+            "seed": SEED,
+            "optimizer": "Adam"
+        })
+
+        for epoch in range(EPOCHS):
+            train_loss, train_acc = train_one_epoch(
+                model,
+                train_loader,
+                criterion,
+                optimizer
+            )
+
+            val_loss, val_acc = validate_one_epoch(
+                model,
+                validation_loader,
+                criterion
+            )
+
+            mlflow.log_metrics({
+                "train_loss": train_loss,
+                "train_accuracy": train_acc,
+                "val_loss": val_loss,
+                "val_accuracy": val_acc
+            }, step=epoch + 1)
+
+            print(
+                f"Epoch {epoch + 1}/{EPOCHS} | "
+                f"Train Loss: {train_loss:.4f} | "
+                f"Train Acc: {train_acc:.4f} | "
+                f"Val Loss: {val_loss:.4f} | "
+                f"Val Acc: {val_acc:.4f}"
+            )
+
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+
+                torch.save(
+                    model.state_dict(),
+                    "models/best_pytorch_model.pth"
+                )
+
+        mlflow.log_metric("best_val_loss", best_val_loss)
+        mlflow.log_artifact("models/best_pytorch_model.pth")
+
+if __name__ == "__main__":
+    train_model()
